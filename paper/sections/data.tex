@@ -1,0 +1,18 @@
+\section{Datasets and Training Plan}
+\begin{table}[t]\centering\caption{Datasets: seven public PhysioNet~\cite{physionet2000} databases, five device types, sampled at 128--500\,Hz}\label{tab:data}
+\setlength{\tabcolsep}{3pt}\footnotesize
+\begin{tabular}{@{}llccl@{}}\toprule
+Dataset & Device / leads & fs (Hz) & Size & Role\\\midrule
+PTB-XL~\cite{ptbxl2020} & clinical cart, 12 & 100 & 21{,}799 rec. & pretrain (folds 1--8), task\\
+Chapman-Ningbo~\cite{chapman2022} & clinical cart, 12 & 500 & 45{,}150 rec. & pretrain only\\
+MIT-BIH~\cite{mitdb2001} & Holter, 2 & 360 & 109{,}494 beats & unseen: beat class, anomaly\\
+INCART & Holter, 12 & 257 & 175{,}874 beats & unseen: cross-database\\
+SVDB & Holter, 2 & 128 & 184{,}582 beats & unseen: cross-database\\
+CinC 2017~\cite{cinc2017} & handheld, 1 & 300 & 8{,}528 rec. & unseen: single-lead AF\\
+NSTDB~\cite{nstdb1984} & noise (em/ma/bw) & 360 & 3$\times$30\,min & augmentation, stress test\\\bottomrule
+\end{tabular}\end{table}
+\textbf{Proof-of-concept corpus.} We pretrain on 62{,}568 unlabeled 10-s 12-lead ECGs (174\,h, about 0.8M heartbeats). These come from two continents and two device vendors (Table~\ref{tab:data}). PTB-XL folds 9 and 10 are held out entirely. All Holter and handheld databases are \emph{never} seen during pretraining, so they test transfer to new devices, lead sets and sampling rates. Labelled evaluation covers three granularities: record-level diagnosis (PTB-XL superclasses NORM, MI, STTC, CD and HYP~\cite{strodthoff2021}), beat-level AAMI classes with the inter-patient DS1$\rightarrow$DS2 split~\cite{dechazal2004}, and patient-level anomaly detection.
+
+\textbf{Scale-up plan.} The method is designed to scale to $>$1M ECGs using Icentia11k (11k patients, single-lead wearable patch, $\sim$2.7B beats)~\cite{icentia2019}, CODE-15\%~\cite{code2020} and MIMIC-IV-ECG~\cite{mimicecg2023}. This would add wearable-patch and ICU devices to the family. Our results show the Small model gaining over Tiny when trained on the same data, which suggests that more data will improve the server-side model. The server model can then be distilled into the Tiny edge model.
+
+\textbf{Compute.} Everything was trained on a single laptop: an RTX 5060 GPU (8\,GB), a 16-core CPU and 22\,GB of RAM. The whole corpus stays on the GPU in fp16, augmentation runs on the GPU and training uses bf16. One pretraining epoch over 62k records takes about 40\,s, and the Tiny model trains in under an hour. This shows that the approach is accessible to small labs.

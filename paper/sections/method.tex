@@ -1,0 +1,30 @@
+\section{Method: The PulseLex Encoder}
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{figs/arch.pdf}
+\caption{PulseLex. Any device and lead set is tokenized into beats. One edge encoder produces beat embeddings (words) and a 128-D record embedding (sentence). Many tiny heads reuse them.}
+\label{fig:arch}\end{figure}
+\textbf{Canonical front end.} Each signal is resampled to 100\,Hz, high-pass filtered at 0.5\,Hz and expressed in mV. This step is cheap enough to run on any microcontroller.
+
+\textbf{Beat tokenizer.} R-peaks are detected with a multi-lead, quality-weighted Pan--Tompkins variant~\cite{pantompkins1985}. It adds T-wave rejection and search-back, and runs in 10-s chunks so it streams. Each token is a 0.7-s window around one R-peak (250\,ms before, 450\,ms after) for each available lead, plus four rhythm features: the previous and next RR interval, both in seconds and relative to the local mean. When no beat is found, the tokenizer falls back to pseudo-beats every 0.8\,s. On all 48 MIT-BIH records (109{,}494 beats) the tokenizer detects 99.6\% of annotated beats, and 99.3\% of its detections are correct.
+
+\textbf{Encoder.}
+\begin{itemize}
+\item \emph{Beat CNN.} A four-layer 1-D CNN (shared by all leads, ReLU, about 375k MAC per beat-lead) maps each single-lead beat to $d{=}96$, and a learned lead embedding is added.
+\item \emph{Lead fusion.} Attention pooling over whichever leads are present produces one token per beat. This makes the encoder independent of the lead set.
+\item \emph{Context transformer.} Two pre-LN transformer layers (4 heads) model the relationships between beats. Each token is enriched with a linear embedding of its RR features and a sinusoidal encoding of its \emph{actual time} in seconds, so rhythm irregularity appears directly in the token geometry.
+\item \emph{Outputs.} Attention pooling followed by a linear map gives the 128-D record embedding. The contextual tokens serve as beat embeddings.
+\end{itemize}
+A Small variant ($d{=}192$, 4 layers, 1.5M parameters) is used to study scaling.
+
+\textbf{Self-supervised objectives.} Two augmented views are drawn per record. Each view is corrupted with:
+\begin{itemize}
+\item gain change ($\pm$15\% global, $\pm$5\% per lead);
+\item recorded electrode-motion, muscle and baseline-wander noise from NSTDB~\cite{nstdb1984}, at 3--30\,dB SNR;
+\item random lead subsets of 1, 2, 3 or 6 leads, or all 12;
+\item random 6--10-s crops.
+\end{itemize}
+(i) \emph{Masked-beat modelling.} 40\% of the beat tokens are replaced by a mask token. A per-lead linear decoder reconstructs the \emph{clean} waveform of \emph{all} originally available leads, so the model learns denoising and cross-lead synthesis.
+(ii) \emph{VICReg}~\cite{vicreg2022} on projected record embeddings makes the two views agree while preventing collapse.
+The loss is $\mathcal{L}=20\,\mathcal{L}_{\text{MBM}}+0.04\,\mathcal{L}_{\text{VICReg}}$. No labels are used.
+
+\textbf{Lightweight heads.} Downstream tasks use the \emph{frozen} encoder with a logistic-regression head (about 640 parameters per class) or an MLP with one hidden layer of 64 units. Patient-specific anomaly detection needs no labels at all. A Gaussian (Ledoit--Wolf) is fitted on the first 5 minutes of the patient's own beat embeddings, and the Mahalanobis distance flags abnormal beats.
