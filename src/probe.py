@@ -26,7 +26,7 @@ def ptbxl_probe(E, frac=1.0, seed=0):
     if frac < 1:
         tr = rng.choice(tr, max(50, int(frac * len(tr))), replace=False)
     best = None
-    for C in [0.01, 0.1, 1.0]:
+    for C in [0.01, 0.1, 1.0, 3.0, 10.0]:
         ms = [lr(C).fit(E[tr], y[tr, k]) for k in range(5)]
         auc = np.mean([roc_auc_score(y[va, k], m.predict_proba(E[va])[:, 1]) for k, m in enumerate(ms)])
         if best is None or auc > best[0]:

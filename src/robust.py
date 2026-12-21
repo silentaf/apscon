@@ -44,7 +44,7 @@ def rdetect(X, LM):
 
 
 def heads(E):
-    return [lr(0.1).fit(E[tr], y[tr, k]) for k in range(5)]
+    return [lr(3.0).fit(E[tr], y[tr, k]) for k in range(5)]
 
 
 def auc_lin(H, E):
@@ -76,7 +76,7 @@ for snr in [None, 24, 18, 12, 6, 0]:
     r = dict(pulselex=auc_lin(H, En), cosine_to_clean=cos)
     if sup is not None:
         r["supervised"] = auc_sup(Xn, LMte, Rn)
-    res["noise"][str(snr or "clean")] = r; print("snr", snr, r, flush=True)
+    res["noise"]["clean" if snr is None else str(snr)] = r; print("snr", snr, r, flush=True)
 
 subsets = {"12": list(range(12)), "6_limb": [0, 1, 2, 3, 4, 5], "3_I_II_V2": [0, 1, 7], "1_I": [0], "1_II": [1]}
 for nm, ls in subsets.items():

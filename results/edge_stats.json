@@ -1,0 +1,25 @@
+{
+ "tiny": {
+  "params": 243986,
+  "int8_kb": 238.3,
+  "beat_lead_kmac": 373.9,
+  "context_kmac_M12": 1781.8,
+  "window_1lead_mmac": 6.27,
+  "window_12lead_mmac": 55.63
+ },
+ "small": {
+  "params": 1535522,
+  "int8_kb": 1499.5,
+  "beat_lead_kmac": 1480.0,
+  "context_kmac_M12": 14180.4,
+  "window_1lead_mmac": 31.94,
+  "window_12lead_mmac": 227.3
+ },
+ "bandwidth": {
+  "raw_12lead_500Hz_10s_bytes": 120000,
+  "raw_1lead_250Hz_10s_bytes": 5000,
+  "embedding_bytes": 128,
+  "reduction_12lead": 938,
+  "reduction_1lead": 39.1
+ }
+}

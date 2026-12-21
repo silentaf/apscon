@@ -10,7 +10,7 @@ eval_run () {   # embed on GPU (fast), then probes on CPU in background
 }
 
 # 1. main model
-python3 pretrain.py --size tiny --epochs $EP --name tiny > $L/pretrain_tiny.log 2>&1
+python3 pretrain.py --size tiny --epochs $EP --name tiny --resume > $L/pretrain_tiny.log 2>&1
 eval_run tiny
 # 2. supervised baselines (same architecture, from scratch) + fine-tuning
 for fr in 1.0 0.1 0.01; do
@@ -22,13 +22,13 @@ python3 robust.py tiny --sup sup_scratch_tiny_f1.0_s0 > $L/robust_tiny.log 2>&1 
 python3 embed.py random --random > $L/embed_random.log 2>&1 && (python3 probe.py random > $L/probe_random.log 2>&1 &)
 # 4. ablations (shorter schedule)
 for ab in no_mbm no_vic patch no_leaddrop; do
-  python3 pretrain.py --size tiny --epochs $((EP/2)) --name abl_$ab --$ab > $L/pretrain_abl_$ab.log 2>&1
+  python3 pretrain.py --size tiny --epochs $((EP/2)) --name abl_$ab --$ab --resume > $L/pretrain_abl_$ab.log 2>&1
   eval_run abl_$ab
 done
-python3 pretrain.py --size tiny --epochs $((EP/2)) --name abl_full_half > $L/pretrain_abl_full_half.log 2>&1
+python3 pretrain.py --size tiny --epochs $((EP/2)) --name abl_full_half --resume > $L/pretrain_abl_full_half.log 2>&1
 eval_run abl_full_half
 # 5. larger model
-python3 pretrain.py --size small --epochs $EP --name small > $L/pretrain_small.log 2>&1
+python3 pretrain.py --size small --epochs $EP --name small --resume > $L/pretrain_small.log 2>&1
 eval_run small
 # 6. extra seeds of the small-label regimes
 for s in 1 2; do for fr in 0.1 0.01; do

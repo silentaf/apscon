@@ -1,0 +1,6 @@
+{
+ "fp32_auc": 0.8729774161269447,
+ "int8_weights_auc": 0.8732417842424696,
+ "int8_weights_and_embedding_auc": 0.8715497743371149,
+ "embedding_cosine": 0.999910831451416
+}

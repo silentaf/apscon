@@ -108,10 +108,17 @@ static void conv1d_relu(const float *x, int Li, int ci, float *y, int Lo, int co
                         const int8_t *q, const float *s, const float *f, const float *b) {{
   int pad = k / 2;
   for (int o = 0; o < co; o++) for (int t = 0; t < Lo; t++) {{
+    int p0 = t * st - pad, jlo = p0 < 0 ? -p0 : 0, jhi = (Li - p0) < k ? (Li - p0) : k;
     float acc = 0.f;
-    for (int c = 0; c < ci; c++) for (int j = 0; j < k; j++) {{
-      int p = t * st + j - pad; if (p < 0 || p >= Li) continue;
-      acc += wget(q, s, f, o, c * k + j, ci * k) * x[c * Li + p];
+    if (q) {{
+      const int8_t *w = q + o * ci * k;
+      for (int c = 0; c < ci; c++) {{ const int8_t *wc = w + c * k; const float *xc = x + c * Li + p0;
+        for (int j = jlo; j < jhi; j++) acc += (float)wc[j] * xc[j]; }}
+      acc *= s[o];
+    }} else {{
+      const float *w = f + o * ci * k;
+      for (int c = 0; c < ci; c++) {{ const float *wc = w + c * k; const float *xc = x + c * Li + p0;
+        for (int j = jlo; j < jhi; j++) acc += wc[j] * xc[j]; }}
     }}
     acc += b[o]; y[o * Lo + t] = acc > 0.f ? acc : 0.f;
   }}

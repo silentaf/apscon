@@ -1,0 +1,23 @@
+\section{On-Device Implementation and Impact}
+\begin{table}[t]\centering\caption{Edge budget of the Tiny encoder. ESP32 values are \emph{measured} on an ESP32-WROOM-32E (240\,MHz Xtensa LX6, no PSRAM, single core); the other values are analytical.}\label{tab:edge}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lr@{}}\toprule
+Parameters / weight storage (int8 + per-row scales) & 244k / 265\,KB\\
+Compute: one beat-lead / context ($M{=}12$ beats) & 0.37 / 1.78 MMAC\\
+Compute per 10-s window: 1 lead / 12 leads & 6.3 / 55.6 MMAC\\
+ESP32 latency per new beat: beat CNN + context update & 43.5 + 103.7\,ms\\
+ESP32 duty cycle, single lead at 75\,bpm (streaming) & $\approx$18\% of one core\\
+ESP32 firmware: flash / static RAM / min.\ free heap & 562\,KB / 98\,KB / 230\,KB\\
+On-device embedding vs.\ PyTorch fp32 (cosine) & 0.99997\\
+PTB-XL AUROC: fp32 / int8 weights / + int8 embedding & .873 / .873 / .872\\
+Uplink per 10\,s: raw 12-lead (500\,Hz) vs.\ embedding & 120\,KB vs.\ 128\,B ($938\times$)\\\bottomrule
+\end{tabular}\end{table}
+\textbf{Implementation.} The trained encoder is exported automatically to dependency-free C. Batch normalization is folded into the convolutions, and weights are stored as int8 with per-row scales while computation stays in fp32. On an x86 host the C model reproduces PyTorch exactly in fp32, and with int8 weights it reaches 0.99997 cosine similarity, with no loss in downstream AUROC. The \emph{same} file runs on a low-cost (\$3-class) ESP32-WROOM-32E (Table~\ref{tab:edge}). The tokenizer suits streaming: each beat is encoded once, when it arrives (43.5\,ms), and the context model updates a rolling buffer of 12 beats. A single-lead wearable therefore uses about 18\% of one core with no accelerator, no PSRAM and no vendor ML runtime. Planned optimizations are int8 activations (ESP-NN/CMSIS-NN), use of the second core, and the vector extensions of the ESP32-S3. Together these should push the duty cycle below 5\%.
+
+\textbf{Deployment model.} The device uploads only a 128-byte embedding per 10-s window, 938$\times$ less data than raw 12-lead ECG. This saves radio energy, which usually dominates the power budget of a wearable. It also keeps raw waveforms on the device, which helps privacy. New diagnostic tasks are added by shipping a head of a few kilobytes, on the phone, gateway or cloud, without re-flashing the encoder. Patient-specific monitoring needs no labels: a 5-minute calibration of the patient's own normal beats defines the baseline.
+
+\textbf{Significance.} A single reusable ECG encoder serves several groups. It lets wearable, Holter and point-of-care device makers share one certified front end across products. In low-resource settings it enables screening with inexpensive single-lead devices, since heavy models run nowhere and labelled data is scarce. For researchers, it provides a common signal space in which new cardiac tasks need only hundreds of labels. \textbf{Roadmap.}
+(i)~Pretrain at $>$1M-ECG scale on Icentia11k, CODE-15\% and MIMIC-IV-ECG, and distill into the Tiny edge model.
+(ii)~Move to int8 end-to-end inference on the ESP32-S3 and measure power with a wearable front end (AD8232).
+(iii)~Extend the vocabulary approach to related biopotential sensors such as PPG and EMG.
+(iv)~Validate clinically with a partner hospital.

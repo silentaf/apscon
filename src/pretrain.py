@@ -11,8 +11,8 @@ p.add_argument("--size", default="tiny"); p.add_argument("--epochs", type=int, d
 p.add_argument("--bs", type=int, default=512); p.add_argument("--lr", type=float, default=1e-3)
 p.add_argument("--name", default=None); p.add_argument("--no_mbm", action="store_true")
 p.add_argument("--no_vic", action="store_true"); p.add_argument("--patch", action="store_true")
-p.add_argument("--no_leaddrop", action="store_true"); p.add_argument("--no_noise", action="store_true")
-p.add_argument("--seed", type=int, default=0); p.add_argument("--limit", type=int, default=0)
+p.add_argument("--no_leaddrop", action="store_true"); p.add_argument("--same_leads", action="store_true"); p.add_argument("--gain", type=float, default=0.15); p.add_argument("--no_noise", action="store_true")
+p.add_argument("--seed", type=int, default=0); p.add_argument("--resume", action="store_true"); p.add_argument("--limit", type=int, default=0)
 a = p.parse_args()
 name = a.name or f"{a.size}"
 out = RUNS / name; out.mkdir(parents=True, exist_ok=True)
@@ -48,9 +48,9 @@ def noise_segments(kind, B, T=1000):
     return n[ch[..., None].expand(-1, -1, T), idx]                              # [B,12,T]
 
 
-def augment(x, lm, rpk):
+def augment(x, lm, rpk, lm_fixed=None):
     B = x.shape[0]
-    x = x * (0.85 + 0.3 * torch.rand(B, 1, 1, device=dev)) * (0.95 + 0.1 * torch.rand(B, 12, 1, device=dev))
+    x = x * (1 - a.gain + 2 * a.gain * torch.rand(B, 1, 1, device=dev)) * (0.95 + 0.1 * torch.rand(B, 12, 1, device=dev))
     if not a.no_noise:
         pw = (x ** 2).mean(-1, keepdim=True).clamp(min=1e-4)
         for k, prob in [("em", 0.4), ("ma", 0.4), ("bw", 0.3)]:
@@ -67,6 +67,8 @@ def augment(x, lm, rpk):
         rank = r.argsort(1).argsort(1)
         sub = (rank < k[:, None]) & lm
         lm2 = torch.where(drop[:, None], sub, lm)
+    if lm_fixed is not None:
+        lm2 = lm_fixed
     # random temporal crop (6-10 s) by invalidating tokens outside the window
     st = (torch.rand(B, 1, device=dev) * 400).long(); ln = 600 + (torch.rand(B, 1, device=dev) * 400).long()
     crop = torch.rand(B, 1, device=dev) < 0.5
@@ -82,14 +84,22 @@ params = list(model.parameters()) + list(proj.parameters())
 opt = torch.optim.AdamW(params, lr=a.lr, weight_decay=0.05)
 steps = a.epochs * (N // a.bs); warm = max(1, steps // 20)
 sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(1, s / steps))))
-log = []; t0 = time.time(); step = 0
-for ep in range(a.epochs):
+log = []; t0 = time.time(); step = 0; start = 0
+if a.resume and (out / "ckpt.pt").exists():
+    ck = torch.load(out / "ckpt.pt", map_location=dev, weights_only=False)
+    model.load_state_dict(ck["model"])
+    if "proj" in ck: proj.load_state_dict(ck["proj"])
+    if "opt" in ck: opt.load_state_dict(ck["opt"])
+    start = ck.get("ep", -1) + 1; log = ck.get("log", [])
+    for _ in range(start * (N // a.bs)): sched.step()
+    print("resumed at epoch", start, flush=True)
+for ep in range(start, a.epochs):
     perm = torch.randperm(N, device=dev); agg = np.zeros(3); nb = 0
     model.train(); proj.train()
     for i in range(0, N - a.bs + 1, a.bs):
         ix = perm[i:i + a.bs]
         x0, lm0, r0 = X[ix].float(), LM[ix], RPK[ix]
-        xa, lma, ra = augment(x0, lm0, r0); xb, lmb, rb = augment(x0, lm0, r0)
+        xa, lma, ra = augment(x0, lm0, r0); xb, lmb, rb = augment(x0, lm0, r0, lma if a.same_leads else None)
         va = ra >= 0
         mask = (torch.rand(va.shape, device=dev) < 0.4) & va
         with torch.autocast("cuda", dtype=torch.bfloat16):
@@ -111,6 +121,6 @@ for ep in range(a.epochs):
     agg /= max(nb, 1)
     rec = dict(ep=ep, loss=agg[0], mbm=agg[1], vic=agg[2], t=round(time.time() - t0))
     log.append(rec); print(json.dumps(rec), flush=True)
-    torch.save({"model": model.state_dict(), "size": a.size, "args": vars(a)}, out / "ckpt.pt")
+    torch.save({"model": model.state_dict(), "proj": proj.state_dict(), "opt": opt.state_dict(), "ep": ep, "log": log, "size": a.size, "args": vars(a)}, out / "ckpt.pt")
 json.dump(log, open(out / "log.json", "w"))
 print("done", out, flush=True)
