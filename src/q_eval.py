@@ -3,12 +3,13 @@ import json, numpy as np, torch, pickle
 from sklearn.metrics import roc_auc_score
 from common import PROC, RESULTS
 from embed import load_model, embed_windows, cinc_embed
-from probe import lr
-m = load_model("tiny")
+from probe import lr, fit_heads
+import sys; RUN = sys.argv[1] if len(sys.argv) > 1 else "tiny"
+m = load_model(RUN)
 P = np.load(PROC / "ptbxl.npz"); y, f = P["y"], P["fold"]; tr, va, te = f <= 8, f == 9, f == 10
 def evals(model):
     E, _ = embed_windows(model, P["X"], P["lm"], P["rpk"])
-    ms = [lr(3.0).fit(E[tr], y[tr, k]) for k in range(5)]
+    ms, _ = fit_heads(E, y, tr, va)
     return float(np.mean([roc_auc_score(y[te, k], ms[k].predict_proba(E[te])[:, 1]) for k in range(5)])), E
 a32, E32 = evals(m)
 with torch.no_grad():
@@ -22,7 +23,7 @@ a8, E8 = evals(m)
 cos = float(np.mean(np.sum(E32 * E8, 1) / np.linalg.norm(E32, axis=1) / np.linalg.norm(E8, axis=1)))
 # int8 embedding (what is transmitted): quantize the 128-D vector itself
 s = np.abs(E8).max(1, keepdims=True) / 127; E8q = np.round(E8 / s) * s
-ms = [lr(3.0).fit(E8q[tr], y[tr, k]) for k in range(5)]
+ms, _ = fit_heads(E8q, y, tr, va)
 a8e = float(np.mean([roc_auc_score(y[te, k], ms[k].predict_proba(E8q[te])[:, 1]) for k in range(5)]))
 r = dict(fp32_auc=a32, int8_weights_auc=a8, int8_weights_and_embedding_auc=a8e, embedding_cosine=cos)
-json.dump(r, open(RESULTS / "quant_tiny.json", "w"), indent=1); print(r)
+json.dump(r, open(RESULTS / f"quant_{RUN}.json", "w"), indent=1); print(r)

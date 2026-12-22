@@ -12,6 +12,8 @@ p.add_argument("--bs", type=int, default=512); p.add_argument("--lr", type=float
 p.add_argument("--name", default=None); p.add_argument("--no_mbm", action="store_true")
 p.add_argument("--no_vic", action="store_true"); p.add_argument("--patch", action="store_true")
 p.add_argument("--no_leaddrop", action="store_true"); p.add_argument("--same_leads", action="store_true"); p.add_argument("--gain", type=float, default=0.15); p.add_argument("--no_noise", action="store_true")
+p.add_argument("--lead_heads", type=int, default=1); p.add_argument("--extra", action="store_true"); p.add_argument("--save_every", type=int, default=0)
+p.add_argument("--w_mbm", type=float, default=20.0); p.add_argument("--w_vic", type=float, default=0.04)
 p.add_argument("--seed", type=int, default=0); p.add_argument("--resume", action="store_true"); p.add_argument("--limit", type=int, default=0)
 a = p.parse_args()
 name = a.name or f"{a.size}"
@@ -25,6 +27,8 @@ def load():
     Xs, Ls, Rs = [P["X"][tr]], [P["lm"][tr]], [P["rpk"][tr]]
     if (PROC / "chapman.npz").exists():
         C = np.load(PROC / "chapman.npz"); Xs.append(C["X"]); Ls.append(C["lm"]); Rs.append(C["rpk"])
+    if a.extra:   # PhysioNet Challenge 2021 sources (CPSC 2018, CPSC-Extra, Georgia, PTB); INCART excluded
+        C = np.load(PROC / "cinc2021.npz"); Xs.append(C["X"]); Ls.append(C["lm"]); Rs.append(C["rpk"])
     X, L, R = np.concatenate(Xs), np.concatenate(Ls), np.concatenate(Rs).astype(np.int64)
     if a.patch:   # ablation: fixed 0.7 s tokens instead of heartbeats
         pb = pseudo_beats(1000, 70)[:MAXB]; R[:] = -1; R[:, :len(pb)] = pb
@@ -79,7 +83,7 @@ def augment(x, lm, rpk, lm_fixed=None):
     return x, lm2, rpk2
 
 
-model = PulseLex(a.size).to(dev); proj = Projector().to(dev)
+model = PulseLex(a.size, a.lead_heads).to(dev); proj = Projector().to(dev)
 params = list(model.parameters()) + list(proj.parameters())
 opt = torch.optim.AdamW(params, lr=a.lr, weight_decay=0.05)
 steps = a.epochs * (N // a.bs); warm = max(1, steps // 20)
@@ -114,7 +118,7 @@ for ep in range(start, a.epochs):
                 l_mbm = (err * w).sum() / w.sum().clamp(min=1)
             if not a.no_vic:
                 l_vic = vicreg(proj(za.float()), proj(zb.float()))
-            loss = 20 * l_mbm + 0.04 * l_vic
+            loss = a.w_mbm * l_mbm + a.w_vic * l_vic
         opt.zero_grad(set_to_none=True); loss.backward()
         torch.nn.utils.clip_grad_norm_(params, 3.0); opt.step(); sched.step(); step += 1
         agg += [loss.item(), l_mbm.item(), l_vic.item()]; nb += 1
@@ -122,5 +126,7 @@ for ep in range(start, a.epochs):
     rec = dict(ep=ep, loss=agg[0], mbm=agg[1], vic=agg[2], t=round(time.time() - t0))
     log.append(rec); print(json.dumps(rec), flush=True)
     torch.save({"model": model.state_dict(), "proj": proj.state_dict(), "opt": opt.state_dict(), "ep": ep, "log": log, "size": a.size, "args": vars(a)}, out / "ckpt.pt")
+    if a.save_every and (ep + 1) % a.save_every == 0:
+        torch.save({"model": model.state_dict(), "ep": ep, "size": a.size, "args": vars(a)}, out / f"ckpt_ep{ep + 1:03d}.pt")
 json.dump(log, open(out / "log.json", "w"))
 print("done", out, flush=True)

@@ -81,16 +81,26 @@ void pl_encode_beat(const float *in, int lead, float *tok) {
   for (int j = 0; j < PL_D; j++) tok[j] += lead_emb[lead * PL_D + j];
 }
 
-// Fuse n_leads tokens of one beat (attention over leads).
+// Fuse n_leads tokens of one beat: PL_K attention heads over leads (PL_K=1: weighted average;
+// PL_K>1: per-head pooled vectors concatenated and projected back to PL_D). Call it even for one lead.
 void pl_fuse_leads(const float *toks, int n_leads, float *out) {
-  float s[12], h[PL_D / 2], mx = -1e30f, z = 0;
+  static float s[12 * PL_K], h[PL_D / 2], pooled[PL_K * PL_D];
   for (int l = 0; l < n_leads; l++) {
     linear(toks + l * PL_D, PL_D, h, PL_D / 2, la1w_q, la1w_s, NULL, la1b);
-    float a = la2b[0]; for (int j = 0; j < PL_D / 2; j++) a += la2w[j] * tanhf(h[j]);
-    s[l] = a; if (a > mx) mx = a;
+    for (int j = 0; j < PL_D / 2; j++) h[j] = tanhf(h[j]);
+    for (int k = 0; k < PL_K; k++) { float a = la2b[k]; for (int j = 0; j < PL_D / 2; j++) a += la2w[k * (PL_D / 2) + j] * h[j]; s[l * PL_K + k] = a; }
   }
-  for (int l = 0; l < n_leads; l++) { s[l] = expf(s[l] - mx); z += s[l]; }
-  for (int j = 0; j < PL_D; j++) { float a = 0; for (int l = 0; l < n_leads; l++) a += s[l] * toks[l * PL_D + j]; out[j] = a / z; }
+  for (int k = 0; k < PL_K; k++) {
+    float mx = -1e30f, z = 0;
+    for (int l = 0; l < n_leads; l++) if (s[l * PL_K + k] > mx) mx = s[l * PL_K + k];
+    for (int l = 0; l < n_leads; l++) { s[l * PL_K + k] = expf(s[l * PL_K + k] - mx); z += s[l * PL_K + k]; }
+    for (int j = 0; j < PL_D; j++) { float a = 0; for (int l = 0; l < n_leads; l++) a += s[l * PL_K + k] * toks[l * PL_D + j]; pooled[k * PL_D + j] = a / z; }
+  }
+#if PL_K > 1
+  linear(pooled, PL_K * PL_D, out, PL_D, lpw_q, lpw_s, NULL, lpb);
+#else
+  for (int j = 0; j < PL_D; j++) out[j] = pooled[j];
+#endif
 }
 
 static float x[PL_M * PL_D], t[PL_M * PL_D], ff[PL_FF], t2[PL_D];

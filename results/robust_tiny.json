@@ -1,78 +1,78 @@
 {
  "noise": {
   "clean": {
-   "pulselex": 0.8596287747419968,
+   "pulselex": 0.8749690438896757,
    "cosine_to_clean": 1.0,
    "supervised": 0.9228952337043836
   },
   "24": {
-   "pulselex": 0.8599407352503021,
+   "pulselex": 0.8743488055507171,
    "cosine_to_clean": 0.9994408488273621,
    "supervised": 0.9234171655684943
   },
   "18": {
-   "pulselex": 0.8593724959233258,
+   "pulselex": 0.8749596403903903,
    "cosine_to_clean": 0.9992913603782654,
    "supervised": 0.9222467143392388
   },
   "12": {
-   "pulselex": 0.8584140243013902,
+   "pulselex": 0.8739620403455511,
    "cosine_to_clean": 0.998307466506958,
    "supervised": 0.9156723799148365
   },
   "6": {
-   "pulselex": 0.8529341518453333,
+   "pulselex": 0.867179012550325,
    "cosine_to_clean": 0.9874305129051208,
    "supervised": 0.8861974629974977
   },
   "0": {
-   "pulselex": 0.7484112750986489,
+   "pulselex": 0.7709873457085833,
    "cosine_to_clean": 0.6837537884712219,
    "supervised": 0.7520955138852038
   }
  },
  "leads": {
   "12": {
-   "pulselex_same_head": 0.8596287747419968,
-   "pulselex_refit_head": 0.8596287747419968,
+   "pulselex_same_head": 0.8749690438896757,
+   "pulselex_refit_head": 0.8749690438896757,
    "supervised": 0.9228952337043836
   },
   "6_limb": {
-   "pulselex_same_head": 0.8399426341134479,
-   "pulselex_refit_head": 0.8428503658448292,
+   "pulselex_same_head": 0.8412712121596891,
+   "pulselex_refit_head": 0.8520215052398236,
    "supervised": 0.8662908705914176
   },
   "3_I_II_V2": {
-   "pulselex_same_head": 0.8437198550543389,
-   "pulselex_refit_head": 0.8478635420386631,
+   "pulselex_same_head": 0.8560450813030023,
+   "pulselex_refit_head": 0.8608342522440878,
    "supervised": 0.8761242216676888
   },
   "1_I": {
-   "pulselex_same_head": 0.8191909972079175,
-   "pulselex_refit_head": 0.8279642957869789,
+   "pulselex_same_head": 0.8143215380617701,
+   "pulselex_refit_head": 0.8350005860622799,
    "supervised": 0.7818445410484787
   },
   "1_II": {
-   "pulselex_same_head": 0.8033479215695223,
-   "pulselex_refit_head": 0.8241631556399287,
+   "pulselex_same_head": 0.8045690901571042,
+   "pulselex_refit_head": 0.8365923182948565,
    "supervised": 0.8241509751696905
   }
  },
  "gain": {
   "0.7": {
-   "pulselex": 0.8545512686769268,
+   "pulselex": 0.8715122668212771,
    "supervised": 0.9098330451186326
   },
   "0.85": {
-   "pulselex": 0.857756876286126,
+   "pulselex": 0.874137857939024,
    "supervised": 0.9202371097733637
   },
   "1.15": {
-   "pulselex": 0.8602868962299546,
+   "pulselex": 0.8735649952703731,
    "supervised": 0.9206880832564529
   },
   "1.3": {
-   "pulselex": 0.8604040038588238,
+   "pulselex": 0.870363210374698,
    "supervised": 0.9157396785299191
   }
  }

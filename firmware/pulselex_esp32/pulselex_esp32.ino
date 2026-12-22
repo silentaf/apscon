@@ -15,7 +15,7 @@ void setup() {
   const int R = 20;
   uint32_t t0 = micros();
   for (int r = 0; r < R; r++)
-    for (int i = 0; i < PL_M; i++) pl_encode_beat(TV_BEATS + i * PL_W, 1, toks + i * PL_D);
+    for (int i = 0; i < PL_M; i++) { static float tl[PL_D]; pl_encode_beat(TV_BEATS + i * PL_W, 1, tl); pl_fuse_leads(tl, 1, toks + i * PL_D); }
   uint32_t t1 = micros();
   for (int r = 0; r < R; r++) pl_context(toks, TV_RPK, be, rec);
   uint32_t t2 = micros();

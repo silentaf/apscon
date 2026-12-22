@@ -8,19 +8,19 @@ from common import PROC, RUNS, RESULTS
 from model import PulseLex
 from tokenizer import detect_rpeaks
 from embed import embed_windows
-from probe import lr
+from probe import lr, fit_heads
 
 ap = argparse.ArgumentParser(); ap.add_argument("run"); ap.add_argument("--sup", default=None)
 a = ap.parse_args(); dev = "cuda"
 P = np.load(PROC / "ptbxl.npz"); f = P["fold"]; y = P["y"]
-tr = np.where(f <= 8)[0]; te = np.where(f == 10)[0]
+tr = np.where(f <= 8)[0]; va = np.where(f == 9)[0]; te = np.where(f == 10)[0]
 nz = np.load(PROC / "nstdb.npz"); rng = np.random.default_rng(0)
 ck = torch.load(RUNS / a.run / "ckpt.pt", map_location=dev, weights_only=False)
-m = PulseLex(ck["size"]).to(dev); m.load_state_dict(ck["model"]); m.eval()
+m = PulseLex(ck["size"], ck.get("args", {}).get("lead_heads", 1)).to(dev); m.load_state_dict(ck["model"]); m.eval()
 sup = None
 if a.sup:
     s = torch.load(RUNS / a.sup / "ckpt.pt", map_location=dev, weights_only=False)
-    sup = PulseLex(s["size"]).to(dev); sup.load_state_dict(s["model"]); sup.eval()
+    sup = PulseLex(s["size"], s.get("args", {}).get("lead_heads", 1)).to(dev); sup.load_state_dict(s["model"]); sup.eval()
     sh = torch.nn.Linear(128, 5).to(dev); sh.load_state_dict(s["head"])
 
 
@@ -44,7 +44,7 @@ def rdetect(X, LM):
 
 
 def heads(E):
-    return [lr(3.0).fit(E[tr], y[tr, k]) for k in range(5)]
+    H, C = fit_heads(E, y, tr, va); print('head C', C, flush=True); return H
 
 
 def auc_lin(H, E):

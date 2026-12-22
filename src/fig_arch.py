@@ -16,7 +16,7 @@ def box(x, y, w, h, title, sub="", fc=FILL, ec=EDGE_C, tc=INK, center=False, fs=
         ax.text(x + w / 2, y + h / 2, title, ha="center", va="center", fontsize=fs, color=tc); return
     ax.text(x + w / 2, y + h - 2.2, title, ha="center", va="top", fontsize=7.2, weight="bold", color=tc)
     if sub:
-        ax.text(x + w / 2, y + h - 5.6, sub, ha="center", va="top", fontsize=6, color=MUTED, linespacing=1.25)
+        ax.text(x + w / 2, y + h - 5.6, sub, ha="center", va="top", fontsize=5.4, color=MUTED, linespacing=1.25)
 
 
 def arrow(x0, y0, x1, y1, c=MUTED):
@@ -37,10 +37,10 @@ ax.text(9, 4.5, "shaded = beat tokens", ha="center", fontsize=5.6, color=ACC, st
 box(19.5, 4, 13, 26, "Beat\ntokenizer", "\n\n100 Hz front end\nR-peak detect\n0.7 s beat\nwindows\n+ RR features")
 # encoder group
 ax.add_patch(FancyBboxPatch((35.5, 1.5), 34.5, 31, boxstyle="round,pad=0.3,rounding_size=1.5", fc="white", ec=ACC, lw=1.1, ls=(0, (3, 2))))
-ax.text(52.75, 34.3, "PulseLex edge encoder (244k params · 265 KB int8)", ha="center", fontsize=6.6, color=ACC, weight="bold")
+ax.text(52.75, 34.3, "PulseLex edge encoder (281k params · 303 KB int8)", ha="center", fontsize=6.6, color=ACC, weight="bold")
 box(37, 18.5, 14, 10, "Beat CNN", "shared over leads\n+ lead embedding")
-box(54, 18.5, 14, 10, "Lead fusion", "attention over\nany 1–12 leads")
-box(37, 4, 31, 11.5, "Context transformer", "2 layers · RR + continuous-time positions\n→ beat embeddings (words)\n→ 128-D record embedding (sentence)")
+box(54, 18.5, 14, 10, "Lead fusion", "4-head attention\nover any 1–12 leads")
+box(37, 3, 31, 12.5, "Context transformer", "2 layers · RR + continuous-time positions\n→ beat embeddings (words)\n→ 128-D record embedding (sentence)")
 arrow(32.9, 17, 36.6, 23.5); arrow(51.3, 23.5, 53.7, 23.5); arrow(61, 18.3, 55, 15.8)
 arrow(17.5, 22, 19.3, 18)
 # embeddings & heads
@@ -49,7 +49,7 @@ arrow(70.3, 17, 72.8, 17, ACC2)
 heads = ["Diagnosis (PTB-XL)", "Beat class (AAMI)", "AF screening (1-lead)", "Patient anomaly", "…new tasks"]
 for i, h in enumerate(heads):
     y = 28.5 - i * 6.2
-    box(85.5, y - 2.2, 15.5, 4.4, h, fc="white", ec="#94a3b8", center=True, fs=5.9)
+    box(85.5, y - 2.2, 15.5, 4.4, h, fc="white", ec="#94a3b8", center=True, fs=5.4)
     arrow(82.8, 17, 85.2, y, "#94a3b8")
 ax.text(93.25, -2.2, "tiny heads (<10k params)", ha="center", fontsize=6, color=MUTED, style="italic")
 fig.savefig(FIGS / "arch.pdf", bbox_inches="tight", pad_inches=0.02)

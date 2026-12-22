@@ -6,3 +6,8 @@ __pycache__/
 download.log
 .venv-deck/
 deck/node_modules/
+*.log
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.out

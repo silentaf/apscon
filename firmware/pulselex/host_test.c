@@ -7,7 +7,7 @@
 int main(void) {
   static float toks[PL_M * PL_D], be[PL_M * PL_D], rec[PL_E];
   clock_t t0 = clock();
-  for (int r = 0; r < 100; r++) for (int i = 0; i < PL_M; i++) pl_encode_beat(TV_BEATS + i * PL_W, 1, toks + i * PL_D);
+  for (int r = 0; r < 100; r++) for (int i = 0; i < PL_M; i++) { static float tl[PL_D]; pl_encode_beat(TV_BEATS + i * PL_W, 1, tl); pl_fuse_leads(tl, 1, toks + i * PL_D); }
   clock_t t1 = clock();
   for (int r = 0; r < 100; r++) pl_context(toks, TV_RPK, be, rec);
   clock_t t2 = clock();

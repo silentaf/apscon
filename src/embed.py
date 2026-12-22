@@ -9,12 +9,12 @@ dev = "cuda"
 
 def load_model(run):
     ck = torch.load(RUNS / run / "ckpt.pt", map_location=dev, weights_only=False)
-    m = PulseLex(ck["size"]).to(dev); m.load_state_dict(ck["model"]); m.eval()
+    m = PulseLex(ck["size"], ck.get("args", {}).get("lead_heads", 1)).to(dev); m.load_state_dict(ck["model"]); m.eval()
     return m
 
 
 @torch.no_grad()
-def embed_windows(m, X, LM, RPK, bs=1024):
+def embed_windows(m, X, LM, RPK, bs=256):
     """X [N,12,1000] -> rec [N,128], h [N,M,d]."""
     recs, hs = [], []
     for i in range(0, len(X), bs):
@@ -84,9 +84,11 @@ def cinc_embed(m, d):
     return E
 
 
-def main(run, random_init=False):
-    m = load_model(run) if not random_init else PulseLex("tiny").to(dev).eval()
-    tag = run if not random_init else "random"
+def main(run, random_init=False, lead_heads=1):
+    if random_init:
+        torch.manual_seed(0)
+    m = load_model(run) if not random_init else PulseLex("tiny", lead_heads).to(dev).eval()
+    tag = run if not random_init else ("random" if lead_heads == 1 else f"random_k{lead_heads}")
     res = {}
     P = np.load(PROC / "ptbxl.npz")
     res["ptbxl"], _ = embed_windows(m, P["X"], P["lm"], P["rpk"])
@@ -99,4 +101,5 @@ def main(run, random_init=False):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("run"); ap.add_argument("--random", action="store_true")
-    a = ap.parse_args(); main(a.run, a.random)
+    ap.add_argument("--lead_heads", type=int, default=1)
+    a = ap.parse_args(); main(a.run, a.random, a.lead_heads)

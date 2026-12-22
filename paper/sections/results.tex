@@ -1,0 +1,56 @@
+\section{Proof-of-Concept Results}\label{sec:res}
+\begin{table}[t]\centering\caption{One frozen encoder, many tasks (test sets, evaluated once). PulseLex: mean$\pm$sd over 3 pretraining seeds. ``Random'': the same architecture untrained, same heads. Heads: logistic regression (129 parameters per class), except CinC 2017 (MLP, 8.5k parameters); anomaly uses no labels.}\label{tab:res}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{\begin{tabular}{@{}llcc@{}}\toprule
+Task (device) & Metric & Random & PulseLex\\\midrule
+Diagnosis, 5 superclasses (12-lead cart) & macro-AUROC & \rPtb & \fPtb$\pm$\fPtbSd\\
+\quad same, 1\% of labels (174 ECGs) & macro-AUROC & \rFracOne & \fFracOne$\pm$\fFracOneSd\\
+Beat class N/S/V/F, inter-patient (Holter$^\dagger$) & macro-F1 & \rMit & \fMit$\pm$\fMitSd\\
+Beat class N/S/V, cross-database (12-lead Holter$^\dagger$) & macro-F1 & \rInc & \fInc$\pm$\fIncSd\\
+Beat class N/S/V, cross-database (128\,Hz Holter$^\dagger$) & macro-F1 & \rSvd & \fSvd$\pm$\fSvdSd\\
+AF screening, N/AF/Other (1-lead handheld$^\dagger$) & F1$_{NAO}$ & \rCinc & \fCinc$\pm$\fCincSd\\
+Anomaly, no labels (Holter$^\dagger$): per patient & AUROC & \rAno & \fAno$\pm$\fAnoSd\\\bottomrule
+\multicolumn{4}{@{}l}{\scriptsize $^\dagger$device, lead set and sampling rate never seen during pretraining.}
+\end{tabular}}\end{table}
+\begin{table}[t]\centering\caption{Model development, scored on \emph{validation} only (PTB-XL fold 9; MIT-BIH DS1 patient-grouped CV). Best checkpoint per run.}\label{tab:dev}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{\begin{tabular}{@{}lccc@{}}\toprule
+Pretraining recipe & PTB-XL & MIT F1 & Epoch\\\midrule
+Initial: 1-head lead fusion, fixed 80 epochs & \dOldPtb & \dOldMit & 80\\
+1-head fusion, 60-epoch run, best checkpoint & \dKOnePtb & \dKOneMit & \dKOneEp\\
+4-head lead fusion & \dKFourPtb & \dKFourMit & \dKFourEp\\
+\quad VICReg weight 0.01 (vs.\ 0.04) & \dVicLoPtb & \dVicLoMit & \dVicLoEp\\
+\quad VICReg weight 0.15 (vs.\ 0.04) & \dVicHiPtb & \dVicHiMit & \dVicHiEp\\
+4-head + 36\% more data (partial download) & \dExtraPtb & \dExtraMit & \dExtraEp\\\midrule
+\textbf{Final}: 4-head + 40\% more data, 3 seeds & \dFinPtb$\pm$\dFinPtbSd & \dFinMit$\pm$\dFinMitSd & \dFinEp\\\bottomrule
+\end{tabular}}\end{table}
+\begin{table}[t]\centering\caption{Ablations of the pretraining recipe (test sets; 1-head architecture, original corpus, 40 epochs, one seed each).}\label{tab:abl}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{\begin{tabular}{@{}lccccc@{}}\toprule
+Variant & PTB-XL & MIT F1 & INCART & CinC & Anomaly\\\midrule
+Full recipe & \aHalfPtb & \aHalfMit & \aHalfInc & \aHalfCinc & \aHalfAno\\
+$-$ masked-beat modelling & \aNoMbmPtb & \aNoMbmMit & \aNoMbmInc & \aNoMbmCinc & \aNoMbmAno\\
+$-$ VICReg & \aNoVicPtb & \aNoVicMit & \aNoVicInc & \aNoVicCinc & \aNoVicAno\\
+$-$ lead dropout & \aNoLdPtb & \aNoLdMit & \aNoLdInc & \aNoLdCinc & \aNoLdAno\\
+Fixed 0.7-s patches instead of beats & \aPatchPtb & \aPatchMit & \aPatchInc & \aPatchCinc & \aPatchAno\\
+6$\times$ larger model (80 epochs) & \aSmallPtb & \aSmallMit & \aSmallInc & \aSmallCinc & \aSmallAno\\\bottomrule
+\end{tabular}}\end{table}
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{figs/results.pdf}
+\caption{PTB-XL test fold. (a)~Recorded electrode-motion and muscle noise, R-peaks re-detected on the noisy signal (seed-0 encoder). (b)~Lead subsets (PulseLex head refitted per subset; the supervised model is the 12-lead model). (c)~Labelled-data efficiency, mean$\pm$sd over 3 seeds.}
+\label{fig:res}\end{figure*}
+\textbf{Protocol.} Test heads use PTB-XL folds 1--8 for training, fold 9 for regularization and fold 10 for testing~\cite{strodthoff2021}; MIT-BIH uses DS1$\rightarrow$DS2~\cite{dechazal2004}; CinC 2017 uses stratified 5-fold cross-validation. Label-budget experiments subsample only the training folds; the full validation fold is still used for model selection. Beats the tokenizer misses (0.4\%) are excluded from beat-level scoring.
+
+\textbf{Development} (Table~\ref{tab:dev}). Selecting checkpoints on validation and 4-head lead fusion each improved validation scores, and the VICReg weight trades diagnosis against beat classification, so 0.04 was kept. Extra pretraining data raised validation beat F1 in one run, but three seeds of the final recipe score \dFinMit$\pm$\dFinMitSd, so that gain is within seed noise. On the test sets, the combined changes raise PTB-XL AUROC from \oPtb{} (initial model) to \fPtb, 1\%-label AUROC from \oFracOne{} to \fFracOne{} and MIT-BIH macro-F1 from \oMit{} to \fMit; supraventricular sensitivity rises from \oSeS\% to \fSeS\% while its PPV rises from \oPpvS\% to \fPpvS\%. INCART, SVDB, CinC and anomaly detection are unchanged within seed variation.
+
+\textbf{What pretraining buys} (Table~\ref{tab:res}). Against the same untrained network, the frozen embedding lifts diagnosis from \rPtb{} to \fPtb, AF F1 from \rCinc{} to \fCinc{} and INCART F1 from \rInc{} to \fInc. Gains are small where beat morphology alone is informative: per-patient anomaly detection (\rAno$\rightarrow$\fAno) and SVDB, where the untrained encoder is on par. Cross-database INCART and CinC vary most across seeds, and pooling anomaly scores across patients lowers AUROC to \fAnoPool.
+
+\textbf{Ablations} (Table~\ref{tab:abl}). Masked-beat modelling is essential: without it PTB-XL falls below an untrained encoder. Beat tokens beat fixed patches on unseen devices (INCART \aHalfInc{} vs.\ \aPatchInc, CinC \aHalfCinc{} vs.\ \aPatchCinc), in line with~\cite{sameh2026}. Lead dropout trades in-domain accuracy for transfer (without it INCART collapses to \aNoLdInc), and VICReg helps beat classification, AF and INCART at some cost in anomaly detection. A 6$\times$ larger model (trained twice as long) improves only Holter beat classification (MIT-BIH \aSmallMit{} vs.\ \aHalfMit, SVDB \aSmallSvd{} vs.\ \aHalfSvd) and is worse on the other tasks.
+
+\textbf{End-to-end training.} Trained end-to-end on all PTB-XL labels, the same network reaches \supHundred$\pm$\supHundredSd{} AUROC from scratch and \ftHundred$\pm$\ftHundredSd{} from pretrained weights (3 seeds), matching the 0.928 superdiagnostic score of the far larger xresnet1d101~\cite{strodthoff2021}. Pretraining matters most when labels are scarce: \ftOne$\pm$\ftOneSd{} vs.\ \supOne$\pm$\supOneSd{} with 1\% of labels; at 10\% the two are equal (\ftTen{} vs.\ \supTen).
+
+\textbf{Robustness} (Fig.~\ref{fig:res}).
+\begin{itemize}
+\item \emph{Noise.} From clean to 6\,dB SNR of real electrode-motion and muscle noise, the frozen seed-0 embedding drops only \robClean$\rightarrow$\robSix{} (cosine to the clean embedding \robCosSix), the supervised model \robSupClean$\rightarrow$\robSupSix; the supervised model nevertheless stays more accurate at every SNR (0\,dB: \robSupZero{} vs.\ \robZero).
+\item \emph{Missing leads.} With a head refitted per subset, PulseLex matches or beats the 12-lead supervised model on limb leads (\ldSixRefit{} vs.\ \ldSixSup), lead~II (\ldOneIIRefit{} vs.\ \ldOneIISup) and lead~I (\ldOneRefit{} vs.\ \ldOneSup), but not on I/II/V2 (\ldThreeRefit{} vs.\ \ldThreeSup). Reusing the 12-lead head unchanged costs a further 0.01--0.04.
+\end{itemize}

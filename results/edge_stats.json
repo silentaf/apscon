@@ -1,19 +1,33 @@
 {
  "tiny": {
   "params": 243986,
+  "fusion_kmac_1lead": 4.8,
+  "fusion_kmac_12lead": 57.0,
   "int8_kb": 238.3,
   "beat_lead_kmac": 373.9,
   "context_kmac_M12": 1781.8,
-  "window_1lead_mmac": 6.27,
-  "window_12lead_mmac": 55.63
+  "window_1lead_mmac": 6.33,
+  "window_12lead_mmac": 56.31
  },
  "small": {
   "params": 1535522,
+  "fusion_kmac_1lead": 18.7,
+  "fusion_kmac_12lead": 224.6,
   "int8_kb": 1499.5,
   "beat_lead_kmac": 1480.0,
   "context_kmac_M12": 14180.4,
-  "window_1lead_mmac": 31.94,
-  "window_12lead_mmac": 227.3
+  "window_1lead_mmac": 32.16,
+  "window_12lead_mmac": 230.0
+ },
+ "tiny_k4": {
+  "params": 281093,
+  "fusion_kmac_1lead": 42.0,
+  "fusion_kmac_12lead": 99.1,
+  "int8_kb": 274.5,
+  "beat_lead_kmac": 373.9,
+  "context_kmac_M12": 1781.8,
+  "window_1lead_mmac": 6.77,
+  "window_12lead_mmac": 56.82
  },
  "bandwidth": {
   "raw_12lead_500Hz_10s_bytes": 120000,

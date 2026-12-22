@@ -66,12 +66,16 @@ def time_pe(t, d):
 
 
 class PulseLex(nn.Module):
-    def __init__(self, size="tiny"):
+    def __init__(self, size="tiny", lead_heads=1):
         super().__init__()
-        c = CONFIGS[size]; d = c["d"]; self.d = d; self.cfg = c
+        c = CONFIGS[size]; d = c["d"]; self.d = d; self.cfg = c; self.K = lead_heads
         self.beat = BeatCNN(c["ch"], d)
         self.lead_emb = nn.Embedding(NL, d)
-        self.lead_att = nn.Sequential(nn.Linear(d, d // 2), nn.Tanh(), nn.Linear(d // 2, 1))
+        # lead fusion: K attention heads over the available leads (K=1: single weighted average);
+        # with K>1 each head learns its own lead weighting, so the token keeps spatial (which-lead) information
+        self.lead_att = nn.Sequential(nn.Linear(d, d // 2), nn.Tanh(), nn.Linear(d // 2, lead_heads))
+        if lead_heads > 1:
+            self.lead_proj = nn.Linear(lead_heads * d, d)
         self.rr = nn.Linear(4, d)
         self.mask_tok = nn.Parameter(torch.zeros(d))
         layer = nn.TransformerEncoderLayer(d, c["heads"], c["ffn"], dropout=0.0, activation="gelu",
@@ -92,9 +96,15 @@ class PulseLex(nn.Module):
         f = torch.zeros(B, M, L, self.d, device=x.device, dtype=self.beat.fc.weight.dtype)
         f[sel] = self.beat(beats[sel]).to(f.dtype)
         f = f + self.lead_emb.weight[None, None]
-        s = self.lead_att(f).squeeze(-1).masked_fill(~lead_mask[:, None, :], -1e4)
-        a = torch.softmax(s.float(), -1).to(f.dtype)
-        tok = (a[..., None] * f).sum(2)                            # [B,M,d] cross-lead fusion
+        if self.K == 1:
+            s = self.lead_att(f).squeeze(-1).masked_fill(~lead_mask[:, None, :], -1e4)
+            a = torch.softmax(s.float(), -1).to(f.dtype)
+            tok = (a[..., None] * f).sum(2)                        # [B,M,d] cross-lead fusion
+        else:
+            s = self.lead_att(f).masked_fill(~lead_mask[:, None, :, None], -1e4)   # [B,M,L,K]
+            a = torch.softmax(s.float(), 2).to(f.dtype)
+            tok = torch.einsum("bmlk,bmld->bmkd", a, f).flatten(2)                   # [B,M,K*d]
+            tok = self.lead_proj(tok)
         return tok, valid
 
     def forward(self, x, lead_mask, rpk, mask=None):

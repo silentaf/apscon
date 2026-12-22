@@ -19,21 +19,28 @@ def lr(C=1.0, bal=False):
                          class_weight="balanced" if bal else None))
 
 
+def fit_heads(E, y, tr, va, Cs=(0.01, 0.1, 1.0, 3.0, 10.0, 30.0, 100.0)):
+    """Logistic-regression heads, C chosen on the validation fold (PTB-XL fold 9). Used by every PTB-XL eval."""
+    best = None
+    for C in Cs:
+        ms = [lr(C).fit(E[tr], y[tr, k]) for k in range(y.shape[1])]
+        auc = np.mean([roc_auc_score(y[va, k], m.predict_proba(E[va])[:, 1]) for k, m in enumerate(ms)])
+        if best is None or auc > best[0]:
+            best = (auc, ms, C)
+    return best[1], best[2]
+
+
 def ptbxl_probe(E, frac=1.0, seed=0):
     P = np.load(PROC / "ptbxl.npz"); y, f = P["y"], P["fold"]
     tr = np.where(f <= 8)[0]; va = f == 9; te = f == 10
     rng = np.random.default_rng(seed)
     if frac < 1:
         tr = rng.choice(tr, max(50, int(frac * len(tr))), replace=False)
-    best = None
-    for C in [0.01, 0.1, 1.0, 3.0, 10.0]:
-        ms = [lr(C).fit(E[tr], y[tr, k]) for k in range(5)]
-        auc = np.mean([roc_auc_score(y[va, k], m.predict_proba(E[va])[:, 1]) for k, m in enumerate(ms)])
-        if best is None or auc > best[0]:
-            best = (auc, ms)
+    ms, C = fit_heads(E, y, tr, va)
+    best = (None, ms)
     aucs = [roc_auc_score(y[te, k], m.predict_proba(E[te])[:, 1]) for k, m in enumerate(best[1])]
     return dict(macro_auc=float(np.mean(aucs)), per_class=dict(zip(P["classes"].tolist(), map(float, aucs))),
-                n_train=int(len(tr)))
+                n_train=int(len(tr)), C=C)
 
 
 def beats(recs, names, classes):

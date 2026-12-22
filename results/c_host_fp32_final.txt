@@ -1,0 +1,1 @@
+max_abs_err 0.00000 cosine 1.000000 | 0.2104 ms/beat, context 0.5606 ms (host x86, 1 core)

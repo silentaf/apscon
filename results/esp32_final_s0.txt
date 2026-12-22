@@ -1,0 +1,7 @@
+PULSELEX_BEGIN
+cpu_mhz 240 free_heap 259756
+beat_ms 46.887 context_ms 103.442 window_ms 666.082 (M=12 beats)
+cosine_vs_pytorch 0.999976 max_abs_err 0.00936
+min_free_heap 227664 stack_hwm 6140
+emb8 -0.2291 0.1512 0.2020 0.0998 -0.4151 0.5153 -0.8018 0.6157 
+PULSELEX_END

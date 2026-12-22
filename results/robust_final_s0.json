@@ -1,0 +1,79 @@
+{
+ "noise": {
+  "clean": {
+   "pulselex": 0.8843921221594199,
+   "cosine_to_clean": 1.0,
+   "supervised": 0.9251763016539662
+  },
+  "24": {
+   "pulselex": 0.8843785150912928,
+   "cosine_to_clean": 0.9998002648353577,
+   "supervised": 0.9256254522019691
+  },
+  "18": {
+   "pulselex": 0.8839899537758008,
+   "cosine_to_clean": 0.999591052532196,
+   "supervised": 0.9240671673859803
+  },
+  "12": {
+   "pulselex": 0.8827231789980031,
+   "cosine_to_clean": 0.9983929991722107,
+   "supervised": 0.9203652372416238
+  },
+  "6": {
+   "pulselex": 0.8767135803563466,
+   "cosine_to_clean": 0.9913144707679749,
+   "supervised": 0.8929963500870673
+  },
+  "0": {
+   "pulselex": 0.7704891311011678,
+   "cosine_to_clean": 0.7899254560470581,
+   "supervised": 0.8011213644035233
+  }
+ },
+ "leads": {
+  "12": {
+   "pulselex_same_head": 0.8843921221594199,
+   "pulselex_refit_head": 0.8843921221594199,
+   "supervised": 0.9251763016539662
+  },
+  "6_limb": {
+   "pulselex_same_head": 0.8460066109390294,
+   "pulselex_refit_head": 0.8665817112116295,
+   "supervised": 0.8663516947268082
+  },
+  "3_I_II_V2": {
+   "pulselex_same_head": 0.861352316176138,
+   "pulselex_refit_head": 0.8752704564155056,
+   "supervised": 0.8849885673945795
+  },
+  "1_I": {
+   "pulselex_same_head": 0.806320861282366,
+   "pulselex_refit_head": 0.8384512506919919,
+   "supervised": 0.786543120458183
+  },
+  "1_II": {
+   "pulselex_same_head": 0.8019697729299491,
+   "pulselex_refit_head": 0.8417047065452135,
+   "supervised": 0.8136110945252918
+  }
+ },
+ "gain": {
+  "0.7": {
+   "pulselex": 0.8801137818249234,
+   "supervised": 0.9166169643060631
+  },
+  "0.85": {
+   "pulselex": 0.883813591989431,
+   "supervised": 0.9245579220298948
+  },
+  "1.15": {
+   "pulselex": 0.8830142480857102,
+   "supervised": 0.9218185813016865
+  },
+  "1.3": {
+   "pulselex": 0.8807494294061511,
+   "supervised": 0.916751850552245
+  }
+ }
+}
