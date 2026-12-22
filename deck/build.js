@@ -165,7 +165,7 @@ T(s, [
 // 9 ─ On-device
 pres.addSection({ title: "Deployment" });
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Deployment" });
-s.addText("Measured on a $3-class ESP32, not simulated", { placeholder: "title" });
+s.addText("Measured on a ₹250-class ESP32, not simulated", { placeholder: "title" });
 const dev = [
   [`${ESP.beat_ms.toFixed(1)} ms`, "per new beat on ESP32-WROOM-32E (240 MHz, no PSRAM, 1 core)"],
   [`${Math.round(E.params / 1000)}k`, `parameters, 303 KB int8 weights; firmware ${Math.round(ESP.flash_bytes / 1000)} KB flash, ${Math.round(ESP.min_free_heap / 1000)} KB heap left free`],
